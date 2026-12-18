@@ -20,6 +20,7 @@ proven cardforge-ios twin (same lineage as the 45-app Play-port cohort).
 - **Listing pack:** `appstore/listing.md` (name/subtitle/keywords/price
   parity/Data Not Collected/staged status).
 - **CI:** `.github/workflows/ios.yml` — compile-proof mode on push
-  (unsigned archive, no secrets). Result recorded below after the run.
+  (unsigned archive, no secrets). **Run 50354494865 — completed /
+  SUCCESS** (GitHub Actions API read-back 2026-12-18).
 - **State:** BUILDING — queued behind the ASC declarations gate
   (ios-port-queue.md row 53). No ASC record, nothing submitted.
