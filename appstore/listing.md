@@ -4,7 +4,7 @@
 - Subtitle (30 max): Retirement & Service Awards (28)
 - Keywords (100 max, no spaces after commas, no duplication with name/subtitle):
   award certificate,retirement,service award,appreciation,certificate maker,printable,diploma,seal,batch
-- Price: USD 0.99 paid upfront, no IAP (parity with Play; iOS never sold free)
+- Price: FREE (Jim's pricing ruling 2026-12-18 — free on both platforms; revenue on physical framed-print orders via the 1st Responder Cards store hand-off; no IAP)
 - Category: Productivity (primary)
 - Description: the Play full description (release/v1.0/listing/full-description.txt
   in the Android tree) carries over; above-the-fold hook = first paragraph.

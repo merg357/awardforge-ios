@@ -24,3 +24,5 @@ proven cardforge-ios twin (same lineage as the 45-app Play-port cohort).
   SUCCESS** (GitHub Actions API read-back 2026-12-18).
 - **State:** BUILDING — queued behind the ASC declarations gate
   (ios-port-queue.md row 53). No ASC record, nothing submitted.
+
+- **2026-12-18 update:** ORDER A FRAMED PRINT hand-off added to the web core (→ 1strespondercards.com store home) and the app repriced FREE per Jim's pricing ruling; core re-synced byte-identical, new CI run follows this push.

@@ -105,8 +105,10 @@ h2.vt{font-size:20px;margin:2px 0 4px;}
     <button class="btn" id="btnPng">Save PNG (300 DPI)</button>
     <button class="btn" id="btnBatch">Batch PDF by Name</button>
     <button class="btn" id="btnDup">Duplicate</button>
-    <button class="btn danger" id="btnDel" style="grid-column:1/-1">Delete</button>
+    <button class="btn danger" id="btnDel">Delete</button>
+    <button class="btn" id="btnOrder" style="grid-column:1/-1">Order a Framed Print</button>
   </div>
+  <div class="note">Presenting it framed? “Order a Framed Print” opens the 1st Responder Cards store in your browser, where framed prints are ordered. AwardForge itself sells nothing and takes no payment — design here for free, order the framed print through the store.</div>
   <div class="note">The PDF is exactly 11×8.5 inches — print it on letter or card stock, landscape, at 100% scale. Batch mode prints this same certificate for a whole list of names in one PDF.</div>
 </section>
 
@@ -569,6 +571,11 @@ document.getElementById("btnBatchGo").addEventListener("click", () => {
   toast("Rendering " + names.length + " certificates…");
 });
 document.getElementById("btnEdit").addEventListener("click", () => { const c = curCert(); if (c) openEditor(c, "cert"); });
+document.getElementById("btnOrder").addEventListener("click", () => {
+  const url = "https://1strespondercards.com/";
+  if (window.AndroidBridge && AndroidBridge.openUrl) AndroidBridge.openUrl(url);
+  else window.open(url, "_blank");
+});
 document.getElementById("btnDup").addEventListener("click", () => {
   const all = loadCerts(); const c = curCert(); if (!c) return;
   const copy = JSON.parse(JSON.stringify(c)); copy.id = uid(); copy.name = (copy.name || "Certificate") + " Copy";
