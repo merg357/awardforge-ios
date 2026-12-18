@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>AwardForge — Award Certificate Maker</title>
+<style>
+:root{
+  --bg:#0e1116; --surface:#161b22; --surface2:#1f2630;
+  --line:#2c3542; --ink:#f2efe4; --ink2:#d8d2bf; --muted:#98917c;
+  --accent:#c9a227; --accent2:#a8861c; --good:#43c465; --bad:#e2483d;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html{-webkit-text-size-adjust:100%;}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:Roboto,"Segoe UI",Arial,sans-serif;font-size:15px;line-height:1.45;}
+button{font-family:inherit;}
+.appbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;
+  padding:12px 16px;background:linear-gradient(180deg,#171c24,#0e1116);
+  border-bottom:1px solid var(--line);}
+.appbar .logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px;letter-spacing:.3px;}
+.appbar .sp{flex:1;}
+.appbar .count{color:var(--muted);font-size:13px;}
+.view{display:none;padding:16px 16px 110px;}
+.view.on{display:block;}
+h2.vt{font-size:20px;margin:2px 0 4px;}
+.sub{color:var(--muted);font-size:13.5px;margin:0 0 14px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  background:var(--surface2);color:var(--ink);border:1px solid var(--line);
+  border-radius:11px;padding:11px 15px;font-size:14.5px;font-weight:600;cursor:pointer;}
+.btn:active{transform:scale(.98);}
+.btn.primary{background:linear-gradient(180deg,#e3c558,#bd9827);border-color:#8a6d14;color:#2a2002;}
+.btn.danger{background:#2a1618;border-color:#5c262b;color:#ff9d97;}
+.btn.block{width:100%;}
+.btn.sm{padding:8px 11px;font-size:13.5px;border-radius:9px;}
+.btn:disabled{opacity:.45;pointer-events:none;}
+.backbtn{display:inline-flex;align-items:center;gap:2px;background:none;border:none;color:var(--accent);
+  font-size:15.5px;font-weight:700;padding:6px 4px;margin:0 0 8px -4px;cursor:pointer;}
+.fab{position:fixed;left:16px;right:16px;bottom:18px;z-index:40;display:flex;gap:10px;}
+.fab .btn{flex:1;padding:15px;font-size:16px;border-radius:13px;box-shadow:0 8px 24px rgba(0,0,0,.5);}
+.grid{display:grid;grid-template-columns:1fr;gap:14px;}
+.thumb{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px;cursor:pointer;}
+.thumb canvas{width:100%;height:auto;display:block;border-radius:6px;}
+.thumb .nm{font-weight:700;font-size:14.5px;margin:8px 2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.thumb .rl{color:var(--muted);font-size:12px;margin:1px 2px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.empty{border:1.5px dashed var(--line);border-radius:12px;padding:26px 18px;text-align:center;color:var(--muted);}
+.certwrap{width:100%;margin:4px auto;}
+.certwrap canvas{width:100%;height:auto;display:block;border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.45);}
+.field{margin:0 0 13px;}
+.field label{display:block;font-size:12.5px;font-weight:700;letter-spacing:.6px;color:var(--muted);text-transform:uppercase;margin:0 0 6px;}
+.field input[type=text],.field textarea{
+  width:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;
+  color:var(--ink);padding:11px 12px;font-size:15.5px;font-family:inherit;}
+.field textarea{resize:vertical;min-height:58px;}
+.field input:focus,.field textarea:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent;}
+.secttl{font-size:13px;font-weight:800;letter-spacing:.8px;color:var(--ink2);text-transform:uppercase;margin:20px 0 9px;}
+.chips{display:flex;gap:8px;flex-wrap:wrap;}
+.chip{display:inline-flex;align-items:center;gap:7px;background:var(--surface);border:1.5px solid var(--line);
+  color:var(--ink2);border-radius:999px;padding:8px 13px;font-size:14px;font-weight:600;cursor:pointer;}
+.chip .dot{width:14px;height:14px;border-radius:50%;flex:none;border:1px solid rgba(255,255,255,.25);}
+.chip.sel{border-color:var(--accent);color:var(--ink);background:var(--surface2);}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0;}
+.actions .btn{padding:13px 8px;}
+.note{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--ink2);font-size:13.5px;}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);z-index:60;
+  background:#2a2416;color:var(--ink);border:1px solid var(--line);border-radius:999px;
+  padding:10px 18px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:88vw;text-align:center;}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<div class="appbar">
+  <div class="logo">
+    <svg width="26" height="26" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="19" r="12" fill="none" stroke="#c9a227" stroke-width="3"/><path fill="#c9a227" d="M24 11l2.3 4.9 5.4.7-4 3.8 1 5.3-4.7-2.6-4.7 2.6 1-5.3-4-3.8 5.4-.7z"/><path d="M17 29l-3 12 6-3.4M31 29l3 12-6-3.4" stroke="#c9a227" stroke-width="3" fill="none"/></svg>
+    AwardForge
+  </div>
+  <div class="sp"></div>
+  <div class="count" id="hdrCount"></div>
+</div>
+
+<!-- ============ COLLECTION ============ -->
+<section class="view" id="view-collection">
+  <h2 class="vt">My Certificates</h2>
+  <p class="sub">Retirement, years of service, appreciation — certificates for the ceremonies crews actually hold.</p>
+  <div class="grid" id="collGrid"></div>
+  <div class="empty" id="collEmpty" style="display:none">
+    No certificates yet.<br>Tap <b>New Certificate</b> and honor somebody properly.
+  </div>
+  <div class="fab">
+    <button class="btn primary" id="btnNew">+ New Certificate</button>
+  </div>
+</section>
+
+<!-- ============ CERT VIEW ============ -->
+<section class="view" id="view-cert">
+  <button class="backbtn" data-back>‹ Certificates</button>
+  <div class="certwrap"><canvas id="certCv" width="1650" height="1275"></canvas></div>
+  <h2 class="vt" id="certName" style="text-align:center;margin-top:12px"></h2>
+  <p class="sub" id="certMeta" style="text-align:center"></p>
+  <div class="actions">
+    <button class="btn primary" id="btnEdit">Edit Certificate</button>
+    <button class="btn" id="btnShare">Share PNG</button>
+    <button class="btn" id="btnPdf">Print-Ready PDF</button>
+    <button class="btn" id="btnPng">Save PNG (300 DPI)</button>
+    <button class="btn" id="btnBatch">Batch PDF by Name</button>
+    <button class="btn" id="btnDup">Duplicate</button>
+    <button class="btn danger" id="btnDel" style="grid-column:1/-1">Delete</button>
+  </div>
+  <div class="note">The PDF is exactly 11×8.5 inches — print it on letter or card stock, landscape, at 100% scale. Batch mode prints this same certificate for a whole list of names in one PDF.</div>
+</section>
+
+<!-- ============ BATCH ============ -->
+<section class="view" id="view-batch">
+  <button class="backbtn" data-back>‹ Certificate</button>
+  <h2 class="vt">Batch certificates</h2>
+  <p class="sub">One name per line. Every name gets this certificate — same wording, same date — in a single multi-page PDF.</p>
+  <div class="field"><label for="fBatchNames">Names</label>
+    <textarea id="fBatchNames" rows="8" placeholder="Alex Carter&#10;Maria Lopez&#10;Jordan Ellis"></textarea></div>
+  <div class="note" id="batchCount">0 names</div>
+  <div class="fab"><button class="btn primary" id="btnBatchGo">Generate Batch PDF</button></div>
+</section>
+
+<!-- ============ EDITOR ============ -->
+<section class="view" id="view-editor">
+  <button class="backbtn" data-back id="edBack">‹ Certificates</button>
+  <div class="certwrap"><canvas id="edCv" width="1650" height="1275"></canvas></div>
+
+  <div class="field" style="margin-top:14px"><label for="fName">Collection name</label><input type="text" id="fName" maxlength="40" placeholder="e.g. Sam's Retirement Certificate"></div>
+
+  <div class="secttl">Template</div>
+  <div class="chips" id="tplChips"></div>
+
+  <div class="secttl">Certificate text</div>
+  <div class="field"><label for="fRecipient">Presented to</label><input type="text" id="fRecipient" maxlength="48"></div>
+  <div class="field"><label for="fUnit">Unit / department line (your own words)</label><input type="text" id="fUnit" maxlength="64" placeholder="e.g. Engine 7 — B Shift"></div>
+  <div class="field"><label for="fAchievement">Achievement line</label><textarea id="fAchievement" maxlength="220" rows="3"></textarea></div>
+  <div class="field"><label for="fDate">Date</label><input type="text" id="fDate" maxlength="32" placeholder="e.g. December 18, 2026"></div>
+  <div class="field"><label for="fPresenter">Presented by (name)</label><input type="text" id="fPresenter" maxlength="48"></div>
+  <div class="field"><label for="fPresenterTitle">Presenter title</label><input type="text" id="fPresenterTitle" maxlength="48"></div>
+
+  <div class="secttl">Signatures</div>
+  <div class="field"><label for="fSig1Name">Signature 1 — name</label><input type="text" id="fSig1Name" maxlength="48"></div>
+  <div class="field"><label for="fSig1Title">Signature 1 — title</label><input type="text" id="fSig1Title" maxlength="48"></div>
+  <div class="field"><label for="fSig2Name">Signature 2 — name</label><input type="text" id="fSig2Name" maxlength="48"></div>
+  <div class="field"><label for="fSig2Title">Signature 2 — title</label><input type="text" id="fSig2Title" maxlength="48"></div>
+
+  <div class="secttl">Paper</div>
+  <div class="chips" id="paperChips"></div>
+  <div class="secttl">Border</div>
+  <div class="chips" id="borderChips"></div>
+  <div class="secttl">Seal</div>
+  <div class="chips" id="sealChips"></div>
+
+  <div class="fab"><button class="btn primary" id="btnSave">Save Certificate</button></div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ================= AwardForge v1.0 =================
+   On-device award certificate maker. No network, no permissions:
+   certificates live in local storage; exports leave only on tap. */
+
+const LS_D = "awardforge_certs_v1", LS_SEED = "awardforge_seeded_v1";
+const TEMPLATES = {
+  retirement:  { label:"Retirement", title:"Certificate of Retirement",
+                 presented:"Presented with gratitude upon the retirement of",
+                 achievement:"In honor of faithful and dedicated service — for every call answered, every shift stood, and every crew member brought safely home. Your watch is complete; your legacy stays on duty." },
+  service:     { label:"Years of Service", title:"Certificate of Service",
+                 presented:"Presented in recognition of milestone service to",
+                 achievement:"For years of service given with professionalism, courage and care — a milestone earned one shift at a time, and honored by everyone who served beside you." },
+  appreciation:{ label:"Appreciation", title:"Certificate of Appreciation",
+                 presented:"Presented with sincere appreciation to",
+                 achievement:"For outstanding dedication and service above and beyond the call — the kind of effort that never makes the report but always makes the difference." },
+  rookie:      { label:"Rookie of the Year", title:"Rookie of the Year",
+                 presented:"Presented to",
+                 achievement:"For an exceptional first year — relentless learning, steady hands under pressure, and a standard set that veterans twice your senior would be proud to match." },
+  citizen:     { label:"Citizen Appreciation", title:"Citizen Appreciation Award",
+                 presented:"Presented with the thanks of this community to",
+                 achievement:"For stepping forward when it mattered most — for the help given freely, at the moment it was needed, which will not be forgotten." },
+  custom:      { label:"Custom", title:"Certificate of Achievement",
+                 presented:"Presented to",
+                 achievement:"In recognition of outstanding achievement and dedicated service." }
+};
+const PAPERS = {
+  parchment:{ label:"Parchment", bg:["#f7edd3","#efdfae"], ink:"#33302a" },
+  ivory:{ label:"Classic Ivory", bg:["#fbf6e7","#fbf6e7"], ink:"#33302a" },
+  modern:{ label:"Modern White", bg:["#fdfdfd","#f4f4f6"], ink:"#23262b" }
+};
+const BORDERS = {
+  ornate:{ label:"Ornamental Gold" }, double:{ label:"Double Line" },
+  thinline:{ label:"Thin-Line Red/Blue" }, minimal:{ label:"Modern Minimal" }
+};
+const SEALS = {
+  goldstar:{ label:"Gold Star Seal" }, eagle:{ label:"Eagle Seal" },
+  maltese:{ label:"Maltese Cross" }, staroflife:{ label:"Star of Life" },
+  shield:{ label:"Shield" }, laurel:{ label:"Laurel" }
+};
+let uidC = Date.now();
+function uid(){ return "a" + (++uidC).toString(36) + Math.floor(Math.random()*9999).toString(36); }
+function blankCert(){
+  const t = TEMPLATES.retirement;
+  return { id:uid(), name:"", template:"retirement", recipient:"", unit:"", achievement:t.achievement,
+           date:"", presenter:"", presenterTitle:"", sig1Name:"", sig1Title:"", sig2Name:"", sig2Title:"",
+           paper:"parchment", border:"ornate", seal:"goldstar" };
+}
+function loadCerts(){
+  try { const a = JSON.parse(localStorage.getItem(LS_D) || "[]"); return Array.isArray(a) ? a : []; }
+  catch(e){ return []; }
+}
+function saveCerts(a){
+  try { localStorage.setItem(LS_D, JSON.stringify(a)); return true; }
+  catch(e){ toast("Storage is full — delete a certificate."); return false; }
+}
+function seedIfNeeded(){
+  if (localStorage.getItem(LS_SEED)) return;
+  const s1 = blankCert();
+  Object.assign(s1, { name:"Sam's Retirement Certificate", recipient:"Samuel Delgado",
+    unit:"Engine 7 — B Shift", date:"December 18, 2026",
+    presenter:"J. Reyes", presenterTitle:"Fire Chief",
+    sig1Name:"J. Reyes", sig1Title:"Fire Chief", sig2Name:"A. Novak", sig2Title:"Union President" });
+  const s2 = blankCert();
+  const t2 = TEMPLATES.service;
+  Object.assign(s2, { name:"Priya's 10 Years", template:"service", recipient:"Priya Nair",
+    unit:"Medic 12 — A Shift", achievement:t2.achievement, date:"November 2, 2026",
+    presenter:"D. Whitfield", presenterTitle:"EMS Chief",
+    sig1Name:"D. Whitfield", sig1Title:"EMS Chief", sig2Name:"", sig2Title:"", seal:"staroflife" });
+  const s3 = blankCert();
+  const t3 = TEMPLATES.citizen;
+  Object.assign(s3, { name:"Citizen Award — Tom Becker", template:"citizen", recipient:"Tom Becker",
+    unit:"Neighbor of Station 9", achievement:t3.achievement, date:"October 5, 2026",
+    presenter:"J. Reyes", presenterTitle:"Fire Chief",
+    sig1Name:"J. Reyes", sig1Title:"Fire Chief", sig2Name:"", sig2Title:"", paper:"ivory", seal:"shield" });
+  saveCerts([s1, s2, s3]);
+  localStorage.setItem(LS_SEED, "1");
+}
+
+/* ---------- canvas helpers ---------- */
+function freshCanvas(w, h){ const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+function linGrad(ctx,x0,y0,x1,y1,stops){
+  const g = ctx.createLinearGradient(x0,y0,x1,y1);
+  stops.forEach((c,i) => g.addColorStop(stops.length === 1 ? 0 : i/(stops.length-1), c));
+  return g;
+}
+function wrapText(ctx, text, maxW){
+  const words = String(text || "").split(/\s+/).filter(Boolean);
+  const lines = []; let cur = "";
+  for (const w of words){
+    const t = cur ? cur + " " + w : w;
+    if (ctx.measureText(t).width > maxW && cur){ lines.push(cur); cur = w; } else cur = t;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+function fitFont(ctx, text, base, maxW, weight, family){
+  let s = base;
+  ctx.font = weight + " " + s + "px " + family;
+  while (s > 12 && ctx.measureText(text).width > maxW){ s -= 2; ctx.font = weight + " " + s + "px " + family; }
+  return s;
+}
+function glyph(ctx, kind, cx, cy, r, color){
+  ctx.save(); ctx.fillStyle = color; ctx.strokeStyle = color;
+  if (kind === "star"){
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++){
+      const a = -Math.PI/2 + i * Math.PI/5, rad = i % 2 ? r*.46 : r;
+      const px = cx + Math.cos(a)*rad, py = cy + Math.sin(a)*rad;
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.closePath(); ctx.fill();
+  } else if (kind === "maltese"){
+    ctx.beginPath();
+    for (let k = 0; k < 4; k++){
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(k * Math.PI/2);
+      ctx.moveTo(0, -r); ctx.lineTo(r*.34, -r*.3); ctx.lineTo(r*.16, -r*.3); ctx.lineTo(r*.16, 0);
+      ctx.lineTo(-r*.16, 0); ctx.lineTo(-r*.16, -r*.3); ctx.lineTo(-r*.34, -r*.3);
+      ctx.closePath(); ctx.restore();
+    }
+    ctx.fill();
+  } else if (kind === "staroflife"){
+    ctx.fillStyle = "#2f6db3";
+    for (let k = 0; k < 3; k++){
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(k * Math.PI/3);
+      ctx.fillRect(-r*.13, -r, r*.26, r*2); ctx.restore();
+    }
+    ctx.strokeStyle = "#f4f6f8"; ctx.lineWidth = r*.13; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(cx, cy - r*.6); ctx.lineTo(cx, cy + r*.6); ctx.stroke();
+  } else if (kind === "shield"){
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - r);
+    ctx.lineTo(cx + r*.8, cy - r*.65); ctx.lineTo(cx + r*.8, cy + r*.1);
+    ctx.bezierCurveTo(cx + r*.8, cy + r*.65, cx + r*.4, cy + r*.85, cx, cy + r);
+    ctx.bezierCurveTo(cx - r*.4, cy + r*.85, cx - r*.8, cy + r*.65, cx - r*.8, cy + r*.1);
+    ctx.lineTo(cx - r*.8, cy - r*.65); ctx.closePath(); ctx.fill();
+  } else if (kind === "laurel"){
+    [-1, 1].forEach(sgn => {
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(sgn, 1);
+      ctx.lineWidth = r*.06;
+      ctx.beginPath(); ctx.arc(0, r*.08, r*.8, Math.PI*.62, Math.PI*1.28); ctx.stroke();
+      for (let i = 0; i < 6; i++){
+        const a = Math.PI*.68 + i * Math.PI*.105;
+        ctx.save(); ctx.translate(Math.cos(a)*r*.8, r*.08 + Math.sin(a)*r*.8); ctx.rotate(a + Math.PI*.78);
+        ctx.beginPath(); ctx.ellipse(0, 0, r*.21, r*.08, 0, 0, Math.PI*2); ctx.fill(); ctx.restore();
+      }
+      ctx.restore();
+    });
+  } else if (kind === "eagle"){
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - r*.28);
+    ctx.bezierCurveTo(cx + r*.18, cy - r*.6, cx + r*.52, cy - r*.86, cx + r*.95, cy - r*.9);
+    ctx.bezierCurveTo(cx + r*.78, cy - r*.5, cx + r*.84, cy - r*.28, cx + r*.95, cy - r*.14);
+    ctx.bezierCurveTo(cx + r*.64, cy - r*.08, cx + r*.58, cy + r*.1, cx + r*.7, cy + r*.3);
+    ctx.bezierCurveTo(cx + r*.38, cy + r*.3, cx + r*.28, cy + r*.5, cx + r*.32, cy + r*.76);
+    ctx.lineTo(cx, cy + r*.44); ctx.lineTo(cx - r*.32, cy + r*.76);
+    ctx.bezierCurveTo(cx - r*.28, cy + r*.5, cx - r*.38, cy + r*.3, cx - r*.7, cy + r*.3);
+    ctx.bezierCurveTo(cx - r*.58, cy + r*.1, cx - r*.64, cy - r*.08, cx - r*.95, cy - r*.14);
+    ctx.bezierCurveTo(cx - r*.84, cy - r*.28, cx - r*.78, cy - r*.5, cx - r*.95, cy - r*.9);
+    ctx.bezierCurveTo(cx - r*.52, cy - r*.86, cx - r*.18, cy - r*.6, cx, cy - r*.28);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+function drawSeal(ctx, kind, cx, cy, r){
+  ctx.save();
+  /* ribbons */
+  ctx.fillStyle = "#7a1f1f";
+  ctx.beginPath();
+  ctx.moveTo(cx - r*.55, cy + r*.55); ctx.lineTo(cx - r*.12, cy + r*.8); ctx.lineTo(cx - r*.3, cy + r*1.75); ctx.lineTo(cx - r*.72, cy + r*1.5);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#1f3350";
+  ctx.beginPath();
+  ctx.moveTo(cx + r*.55, cy + r*.55); ctx.lineTo(cx + r*.12, cy + r*.8); ctx.lineTo(cx + r*.3, cy + r*1.75); ctx.lineTo(cx + r*.72, cy + r*1.5);
+  ctx.closePath(); ctx.fill();
+  /* disc */
+  const g = ctx.createRadialGradient(cx - r*.3, cy - r*.35, r*.15, cx, cy, r);
+  if (kind === "staroflife" || kind === "maltese"){
+    g.addColorStop(0, "#f3f5f7"); g.addColorStop(1, "#c3cad1");
+  } else {
+    g.addColorStop(0, "#f6dc96"); g.addColorStop(.6, "#d9a441"); g.addColorStop(1, "#a8781c");
+  }
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.fillStyle = g; ctx.fill();
+  ctx.lineWidth = r*.06; ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, r*.8, 0, Math.PI*2);
+  ctx.lineWidth = r*.045; ctx.strokeStyle = "rgba(0,0,0,.18)"; ctx.stroke();
+  const ink = (kind === "staroflife" || kind === "maltese") ? "#5e4512" : "#5e4512";
+  if (kind === "goldstar") glyph(ctx, "star", cx, cy, r*.52, ink);
+  else if (kind === "eagle") glyph(ctx, "eagle", cx, cy, r*.55, ink);
+  else if (kind === "maltese") glyph(ctx, "maltese", cx, cy, r*.55, "#8c2f26");
+  else if (kind === "staroflife") glyph(ctx, "staroflife", cx, cy, r*.55, ink);
+  else if (kind === "shield") glyph(ctx, "shield", cx, cy, r*.52, ink);
+  else if (kind === "laurel") glyph(ctx, "laurel", cx, cy, r*.58, ink);
+  ctx.restore();
+}
+
+/* ---------- certificate renderer (base 1650×1275) ---------- */
+function drawCert(ctx, cert, scale){
+  const T = TEMPLATES[cert.template] || TEMPLATES.retirement;
+  const P = PAPERS[cert.paper] || PAPERS.parchment;
+  ctx.save(); ctx.scale(scale, scale);
+  ctx.fillStyle = linGrad(ctx, 0, 0, 1650, 1275, P.bg); ctx.fillRect(0, 0, 1650, 1275);
+  if (cert.paper === "parchment"){
+    ctx.fillStyle = "rgba(150,115,40,.05)";
+    let seed = 42;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+    for (let i = 0; i < 260; i++){ ctx.fillRect(rnd()*1650, rnd()*1275, 3, 3); }
+  }
+  const ink = P.ink, gold = "#a8861c";
+  /* border */
+  ctx.save();
+  if (cert.border === "ornate"){
+    ctx.strokeStyle = gold; ctx.lineWidth = 7; ctx.strokeRect(46, 46, 1558, 1183);
+    ctx.lineWidth = 2; ctx.strokeRect(66, 66, 1518, 1143);
+    [[46,46],[1604,46],[46,1229],[1604,1229]].forEach(([x, y]) => {
+      ctx.beginPath(); ctx.arc(x, y, 26, 0, Math.PI*2); ctx.fillStyle = gold; ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI*2); ctx.fillStyle = P.bg[0]; ctx.fill();
+    });
+  } else if (cert.border === "double"){
+    ctx.strokeStyle = ink; ctx.lineWidth = 5; ctx.strokeRect(46, 46, 1558, 1183);
+    ctx.lineWidth = 2; ctx.strokeRect(62, 62, 1526, 1151);
+  } else if (cert.border === "thinline"){
+    ctx.strokeStyle = "#a3271e"; ctx.lineWidth = 10; ctx.strokeRect(46, 46, 1558, 1183);
+    ctx.strokeStyle = "#1f4e79"; ctx.lineWidth = 4; ctx.strokeRect(68, 68, 1514, 1139);
+  } else {
+    ctx.strokeStyle = "#b9bcc2"; ctx.lineWidth = 2; ctx.strokeRect(46, 46, 1558, 1183);
+  }
+  ctx.restore();
+  ctx.fillStyle = ink; ctx.textAlign = "center";
+  /* title */
+  ctx.font = "800 " + fitFont(ctx, T.title, 96, 1350, "800", "Georgia, serif") + "px Georgia, serif";
+  ctx.fillText(T.title, 825, 240);
+  ctx.fillStyle = gold; ctx.fillRect(575, 285, 500, 4);
+  ctx.beginPath(); ctx.moveTo(825, 272); ctx.lineTo(845, 287); ctx.lineTo(825, 302); ctx.lineTo(805, 287); ctx.closePath(); ctx.fill();
+  /* presented line */
+  ctx.fillStyle = ink; ctx.font = "italic 400 43px Georgia, serif";
+  ctx.fillText(T.presented, 825, 395);
+  /* recipient */
+  ctx.font = "800 " + fitFont(ctx, cert.recipient || "Recipient Name", 118, 1330, "800", "Georgia, serif") + "px Georgia, serif";
+  ctx.fillText(cert.recipient || "Recipient Name", 825, 540);
+  ctx.strokeStyle = gold; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(330, 578); ctx.lineTo(1320, 578); ctx.stroke();
+  /* achievement */
+  ctx.font = "400 40px Georgia, serif";
+  wrapText(ctx, cert.achievement || "", 1240).slice(0, 3).forEach((ln, i) => ctx.fillText(ln, 825, 665 + i*56));
+  /* unit line */
+  if (cert.unit){
+    ctx.font = "700 " + fitFont(ctx, cert.unit, 47, 1200, "700", "Arial, sans-serif") + "px Arial, sans-serif";
+    ctx.fillStyle = gold;
+    ctx.fillText(cert.unit, 825, 845);
+    ctx.fillStyle = ink;
+  }
+  /* presenter */
+  if (cert.presenter){
+    ctx.font = "italic 400 37px Georgia, serif";
+    ctx.fillText("Presented by " + cert.presenter + (cert.presenterTitle ? ", " + cert.presenterTitle : ""), 825, 918);
+  }
+  /* bottom row: date | seal | signatures */
+  ctx.textAlign = "left";
+  ctx.font = "400 38px Georgia, serif"; ctx.fillStyle = ink;
+  ctx.fillText(cert.date || "", 185, 1062);
+  ctx.strokeStyle = ink; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(185, 1085); ctx.lineTo(505, 1085); ctx.stroke();
+  ctx.font = "700 26px Arial, sans-serif"; ctx.fillStyle = "#6d675a";
+  ctx.fillText("DATE", 185, 1125);
+  drawSeal(ctx, cert.seal || "goldstar", 700, 1005, 92);
+  const sigBlock = (name, title, cx) => {
+    if (!name && !title) return;
+    ctx.textAlign = "center";
+    ctx.fillStyle = ink; ctx.font = "italic 700 42px Georgia, serif";
+    ctx.fillText(name || "", cx, 1050);
+    ctx.strokeStyle = ink; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - 150, 1085); ctx.lineTo(cx + 150, 1085); ctx.stroke();
+    ctx.font = "700 27px Arial, sans-serif";
+    ctx.fillText((name || "").toUpperCase(), cx, 1122);
+    ctx.font = "400 25px Arial, sans-serif"; ctx.fillStyle = "#6d675a";
+    ctx.fillText(title || "", cx, 1158);
+    ctx.textAlign = "left";
+  };
+  sigBlock(cert.sig1Name, cert.sig1Title, 1085);
+  sigBlock(cert.sig2Name, cert.sig2Title, 1400);
+  ctx.restore(); ctx.textAlign = "left";
+}
+function render64(cert, scale){
+  const cv = freshCanvas(Math.round(1650 * scale), Math.round(1275 * scale));
+  drawCert(cv.getContext("2d"), cert, scale);
+  return cv;
+}
+
+/* ---------- toast / results ---------- */
+let toastT = null;
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2400);
+}
+window.__onForgeResult = function(action, ok){
+  if (action === "save") toast(ok ? "Saved to your device" : "Save failed");
+  if (action === "pdf") toast(ok ? "PDF saved to Downloads" : "PDF save failed");
+  if (action === "print") toast(ok ? "Sent to printer" : "No printer available");
+};
+window.__onReviewResult = function(){};
+
+/* ---------- navigation ---------- */
+const stack = ["collection"];
+let currentView = "collection";
+function setSub(){ try { window.AndroidBridge && AndroidBridge.setSubScreen(stack.length > 1); } catch(e){} }
+function show(name, push){
+  if (push !== false && name !== currentView) stack.push(name);
+  currentView = name;
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("on"));
+  document.getElementById("view-" + name).classList.add("on");
+  window.scrollTo(0, 0); setSub(); hdr();
+}
+function hdr(){
+  const n = loadCerts().length;
+  document.getElementById("hdrCount").textContent = n + (n === 1 ? " certificate" : " certificates");
+}
+function goBack(){
+  if (stack.length > 1){ stack.pop(); show(stack[stack.length - 1], false); }
+}
+window.PRBack = goBack;
+document.querySelectorAll("[data-back]").forEach(b => b.addEventListener("click", goBack));
+
+/* ---------- collection ---------- */
+function renderCollection(){
+  const certs = loadCerts();
+  const grid = document.getElementById("collGrid");
+  grid.innerHTML = "";
+  document.getElementById("collEmpty").style.display = certs.length ? "none" : "block";
+  certs.forEach(c => {
+    const el = document.createElement("div"); el.className = "thumb";
+    const cv = freshCanvas(495, 383);
+    el.appendChild(cv);
+    const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = c.name || "Untitled";
+    const rl = document.createElement("div"); rl.className = "rl";
+    rl.textContent = (TEMPLATES[c.template] || {}).label + " · for " + (c.recipient || "—");
+    el.appendChild(nm); el.appendChild(rl);
+    el.addEventListener("click", () => openCert(c.id));
+    grid.appendChild(el);
+    drawCert(cv.getContext("2d"), c, 495/1650);
+  });
+  hdr();
+}
+
+/* ---------- cert view ---------- */
+let viewingId = null;
+function openCert(id){
+  viewingId = id;
+  const c = loadCerts().find(x => x.id === id);
+  if (!c) return;
+  document.getElementById("certName").textContent = c.name || "Untitled";
+  document.getElementById("certMeta").textContent =
+    (TEMPLATES[c.template] || {}).label + " · " + (PAPERS[c.paper] || {}).label + " · " + (SEALS[c.seal] || {}).label;
+  drawCert(document.getElementById("certCv").getContext("2d"), c, 1);
+  show("cert");
+}
+function curCert(){ return loadCerts().find(x => x.id === viewingId) || null; }
+function b64Of(cv){ return cv.toDataURL("image/png").split(",")[1]; }
+function slugName(s){ return (s || "certificate").replace(/[^\w\- ]/g, "").trim().replace(/\s+/g, "-").toLowerCase() || "certificate"; }
+function dlFallback(cv, name){
+  const a = document.createElement("a");
+  a.href = cv.toDataURL("image/png"); a.download = name; a.click();
+}
+document.getElementById("btnPng").addEventListener("click", () => {
+  const c = curCert(); if (!c) return;
+  const cv = render64(c, 2);
+  const name = "awardforge-" + slugName(c.name) + ".png";
+  if (window.ForgeBridge) ForgeBridge.savePng(b64Of(cv), name);
+  else dlFallback(cv, name);
+  toast("Rendering 300 DPI PNG…");
+});
+document.getElementById("btnShare").addEventListener("click", () => {
+  const c = curCert(); if (!c) return;
+  const cv = render64(c, 2);
+  const name = "awardforge-" + slugName(c.name) + ".png";
+  if (window.ForgeBridge) ForgeBridge.sharePng(b64Of(cv), name, "Made with AwardForge — Award Certificate Maker");
+  else dlFallback(cv, name);
+});
+document.getElementById("btnPdf").addEventListener("click", () => {
+  const c = curCert(); if (!c) return;
+  const cv = render64(c, 2);
+  const name = "awardforge-" + slugName(c.name) + ".pdf";
+  if (window.ForgeBridge && ForgeBridge.savePdfExact) ForgeBridge.savePdfExact(b64Of(cv), name, 11, 8.5);
+  else if (window.ForgeBridge) ForgeBridge.savePdf(b64Of(cv), name);
+  else dlFallback(cv, name.replace(".pdf", ".png"));
+  toast("Rendering print-ready PDF…");
+});
+document.getElementById("btnBatch").addEventListener("click", () => {
+  document.getElementById("fBatchNames").value = "";
+  document.getElementById("batchCount").textContent = "0 names";
+  show("batch");
+});
+document.getElementById("fBatchNames").addEventListener("input", e => {
+  const n = e.target.value.split("\n").map(x => x.trim()).filter(Boolean).length;
+  document.getElementById("batchCount").textContent = n + (n === 1 ? " name" : " names") + (n > 60 ? " — batch is capped at 60" : "");
+});
+document.getElementById("btnBatchGo").addEventListener("click", () => {
+  const c = curCert(); if (!c) return;
+  const names = document.getElementById("fBatchNames").value.split("\n").map(x => x.trim()).filter(Boolean).slice(0, 60);
+  if (!names.length){ toast("Add at least one name"); return; }
+  const pages = names.map(nm => {
+    const clone = JSON.parse(JSON.stringify(c)); clone.recipient = nm;
+    return b64Of(render64(clone, 2));
+  });
+  const name = "awardforge-" + slugName(c.name) + "-batch.pdf";
+  if (window.ForgeBridge && ForgeBridge.savePdfMulti) ForgeBridge.savePdfMulti(JSON.stringify(pages), name, 11, 8.5);
+  else toast("Batch PDF needs the app — open AwardForge on your phone");
+  toast("Rendering " + names.length + " certificates…");
+});
+document.getElementById("btnEdit").addEventListener("click", () => { const c = curCert(); if (c) openEditor(c, "cert"); });
+document.getElementById("btnDup").addEventListener("click", () => {
+  const all = loadCerts(); const c = curCert(); if (!c) return;
+  const copy = JSON.parse(JSON.stringify(c)); copy.id = uid(); copy.name = (copy.name || "Certificate") + " Copy";
+  all.push(copy);
+  if (saveCerts(all)){ toast("Duplicated"); openCert(copy.id); }
+});
+document.getElementById("btnDel").addEventListener("click", () => {
+  const c = curCert(); if (!c) return;
+  if (!confirm("Delete “" + (c.name || "this certificate") + "”? This cannot be undone.")) return;
+  saveCerts(loadCerts().filter(x => x.id !== c.id));
+  toast("Deleted"); goBack(); renderCollection();
+});
+
+/* ---------- editor ---------- */
+let draft = null, draftReturn = "collection";
+function openEditor(cert, ret){
+  draft = JSON.parse(JSON.stringify(cert || blankCert()));
+  draftReturn = ret || "collection";
+  document.getElementById("edBack").textContent = ret === "cert" ? "‹ Certificate" : "‹ Certificates";
+  syncEditorForm(); drawEditor();
+  show("editor");
+}
+function drawEditor(){
+  if (!draft) return;
+  drawCert(document.getElementById("edCv").getContext("2d"), draft, 1);
+}
+function buildChips(el, items, get, set, dotFn){
+  el.innerHTML = "";
+  Object.keys(items).forEach(k => {
+    const b = document.createElement("button"); b.className = "chip" + (get() === k ? " sel" : "");
+    if (dotFn){ const d = document.createElement("span"); d.className = "dot"; d.style.background = dotFn(k); b.appendChild(d); }
+    b.appendChild(document.createTextNode(items[k].label));
+    b.addEventListener("click", () => { set(k); syncEditorForm(); drawEditor(); });
+    el.appendChild(b);
+  });
+}
+const FIELDS = [["fName","name"],["fRecipient","recipient"],["fUnit","unit"],["fAchievement","achievement"],
+  ["fDate","date"],["fPresenter","presenter"],["fPresenterTitle","presenterTitle"],
+  ["fSig1Name","sig1Name"],["fSig1Title","sig1Title"],["fSig2Name","sig2Name"],["fSig2Title","sig2Title"]];
+function syncEditorForm(){
+  FIELDS.forEach(([id, key]) => { document.getElementById(id).value = draft[key] || ""; });
+  buildChips(document.getElementById("tplChips"), TEMPLATES, () => draft.template, k => {
+    draft.template = k;
+    const T = TEMPLATES[k];
+    draft.achievement = T.achievement;
+  });
+  buildChips(document.getElementById("paperChips"), PAPERS, () => draft.paper, v => draft.paper = v,
+    k => "linear-gradient(135deg," + PAPERS[k].bg[0] + "," + PAPERS[k].bg[1] + ")");
+  buildChips(document.getElementById("borderChips"), BORDERS, () => draft.border, v => draft.border = v);
+  buildChips(document.getElementById("sealChips"), SEALS, () => draft.seal, v => draft.seal = v);
+}
+FIELDS.forEach(([id, key]) => {
+  document.getElementById(id).addEventListener("input", e => { draft[key] = e.target.value; drawEditor(); });
+});
+document.getElementById("btnSave").addEventListener("click", () => {
+  if (!draft.name.trim()){ toast("Give the certificate a collection name first"); document.getElementById("fName").focus(); return; }
+  if (!draft.recipient.trim()){ toast("Add the recipient's name"); document.getElementById("fRecipient").focus(); return; }
+  const all = loadCerts();
+  const i = all.findIndex(x => x.id === draft.id);
+  if (i >= 0) all[i] = draft; else all.push(draft);
+  if (!saveCerts(all)) return;
+  toast("Certificate saved");
+  XP.success(); /* fleet review gate: core action = a certificate saved */
+  const id = draft.id;
+  goBack();
+  if (draftReturn === "cert"){ openCert(id); } else { renderCollection(); }
+});
+document.getElementById("btnNew").addEventListener("click", () => openEditor(null, "collection"));
+
+/* ---------- fleet review gate (canonical) ---------- */
+const XP_SEEN = "awardforge_xp_sessions", XP_LAST = "awardforge_xp_last", XP_SHOWN = "awardforge_xp_shown", XP_COUNT = "awardforge_xp_count";
+const XP = {
+  sessions: 0,
+  init() {
+    try { this.sessions = (parseInt(localStorage.getItem(XP_SEEN) || "0", 10) || 0) + 1; localStorage.setItem(XP_SEEN, String(this.sessions)); }
+    catch (e) { this.sessions = 2; }
+  },
+  eligible() {
+    if (window.__curView === "pro") return false;
+    try {
+      if ((parseInt(localStorage.getItem(XP_COUNT) || "0", 10) || 0) < 3) return false;
+      if ((parseInt(localStorage.getItem(XP_SHOWN) || "0", 10) || 0) >= 2) return false;
+      const last = parseInt(localStorage.getItem(XP_LAST) || "0", 10) || 0;
+      if (last && Date.now() - last < 30 * 24 * 3600 * 1000) return false;
+    } catch (e) { return false; }
+    return true;
+  },
+  success() {
+    try { localStorage.setItem(XP_COUNT, String((parseInt(localStorage.getItem(XP_COUNT) || "0", 10) || 0) + 1)); } catch (e) {}
+    if (!this.eligible()) return;
+    if (!(window.ReviewBridge && ReviewBridge.requestReview)) return;
+    try {
+      localStorage.setItem(XP_LAST, String(Date.now()));
+      localStorage.setItem(XP_SHOWN, String((parseInt(localStorage.getItem(XP_SHOWN) || "0", 10) || 0) + 1));
+    } catch (e) {}
+    try { ReviewBridge.requestReview(); } catch (e) {}
+  }
+};
+XP.init();
+
+/* ---------- init ---------- */
+seedIfNeeded();
+renderCollection();
+show("collection", false);
+
+/* test hooks (used by the QC harness only) */
+window.__forge = {
+  certs: () => loadCerts(),
+  view: () => currentView,
+  openEditorNew: () => openEditor(null, "collection"),
+  openCertByIndex: i => { const c = loadCerts()[i]; if (c) openCert(c.id); },
+  setDraft: patch => { Object.assign(draft, patch); syncEditorForm(); drawEditor(); },
+  draftNow: () => draft,
+  saveDraft: () => document.getElementById("btnSave").click(),
+  exportPNG64: id => render64(loadCerts().find(x => x.id === id), 2).toDataURL("image/png"),
+  batchInfo: (id, names) => {
+    const c = loadCerts().find(x => x.id === id);
+    return names.map(nm => { const clone = JSON.parse(JSON.stringify(c)); clone.recipient = nm;
+      const cv = render64(clone, 2); return { w: cv.width, h: cv.height }; });
+  },
+  xpCount: () => parseInt(localStorage.getItem(XP_COUNT) || "0", 10) || 0
+};
+</script>
+</body>
+</html>
